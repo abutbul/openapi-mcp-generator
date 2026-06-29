@@ -26,11 +26,17 @@ The test suite validates the generator's ability to:
    - Tests directory-based generation
    - Generates: `openapi-mcp-generated-api-from-json-specifications-*` directories
 
+3. **Xquik OpenAPI File** (`xquik-openapi.yaml`)
+   - Tests a real public API path with referenced query parameters
+   - Tests a response schema with cursor pagination and `oneOf` errors
+   - Generates: `openapi-mcp-xquik-api-*` directories
+
 ### Test Files
 
 - `test_generated_server.py` - Automated tests for generated servers
 - `test_fixtures/` - JSON specification files and test data
 - `openapi.yaml` - Reference OpenAPI specification for testing
+- `xquik-openapi.yaml` - Public Xquik tweet search OpenAPI fixture
 - `out/` - Generated MCP server output directory
 
 ## Setup and Testing Instructions
@@ -39,7 +45,7 @@ The test suite validates the generator's ability to:
 
 1. **Navigate to the root directory** of the `openapi-mcp-generator` project.
 
-2. **Generate both types of MCP servers** for comprehensive testing:
+2. **Generate the MCP servers** for comprehensive testing:
 
    **From OpenAPI YAML:**
    ```bash
@@ -59,22 +65,32 @@ The test suite validates the generator's ability to:
      --api-token "test-token"
    ```
 
+   **From Xquik OpenAPI:**
+   ```bash
+   python generator.py \
+     tests/xquik-openapi.yaml \
+     --output-dir ./tests/out/ \
+     --api-token "test-token"
+   ```
+
 3. **Run the automated test suite:**
    ```bash
    pytest tests/test_generated_server.py -v
    ```
 
-   The tests will automatically detect and validate both generated servers:
+   The tests will automatically detect and validate the generated servers:
    - Tests for `openapi-mcp-reference-test-api-*`: Full schema validation
    - Tests for `openapi-mcp-generated-api-from-json-specifications-*`: API info validation
+   - Tests for `openapi-mcp-xquik-api-*`: Tweet search tool and pagination schema validation
 
 ### Manual Verification
 
 4. **Inspect the generated server code** in the `tests/out/` directory:
    - `openapi-mcp-reference-test-api-*/mcp_server.py` - YAML-generated server
    - `openapi-mcp-generated-api-from-json-specifications-*/mcp_server.py` - JSON-generated server
+   - `openapi-mcp-xquik-api-*/mcp_server.py` - Xquik-generated server
 
-5. **Build and run Docker containers** for either generated server:
+5. **Build and run Docker containers** for any generated server:
    ```bash
    cd ./tests/out/[generated-directory-name]/
    ./docker.sh build
@@ -115,6 +131,23 @@ This test case validates:
 - Validates proper file discovery and parsing
 - Ensures consistent output structure
 
+### 3. Xquik OpenAPI Test Case (`xquik-openapi.yaml`)
+
+This test case validates:
+
+**Referenced Query Parameters**:
+- The `/api/v1/x/tweets/search` endpoint combines inline and referenced parameters
+- Generator resolves reusable filters such as `fromUser`, `mediaType`, and `verifiedOnly`
+- Expected tool function: `async def searchTweets(q: str, ctx: Context, ...) -> str:`
+
+**Cursor Pagination Schema**:
+- The `PaginatedTweets` schema exposes `tweets`, `has_next_page`, and `next_cursor`
+- Tests verify the generated schema resource preserves pagination fields
+
+**Error `oneOf` Construct**:
+- The `Error` schema accepts either a string code or a structured object
+- Generator includes this structure in resource definitions
+
 ## Automated Test Details
 
 The `test_generated_server.py` file implements parametrized tests that:
@@ -153,7 +186,7 @@ test_get_BadRequestDetails_schema[openapi-mcp-generated-api-from-json-specificat
 
 The test suite is integrated into the GitHub Actions workflow (`../.github/workflows/generate-and-test.yml`) which:
 
-1. **Generates both server types** during CI runs
+1. **Generates the documented server types** during CI runs
 2. **Runs comprehensive tests** against all generated servers
 3. **Validates multiple generation methods**:
    - Direct script execution (`python generator.py`)

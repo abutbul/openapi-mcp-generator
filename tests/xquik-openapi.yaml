@@ -1,0 +1,144 @@
+openapi: "3.1.0"
+info:
+  title: "Xquik API"
+  description: "API fixture for X tweet search generation coverage."
+  version: "1.0"
+servers:
+  - url: "https://xquik.com"
+    description: "Production API"
+components:
+  parameters:
+    TweetFilterFromUser:
+      name: "fromUser"
+      in: "query"
+      description: "Filter by author username."
+      schema:
+        type: "string"
+    TweetFilterMediaType:
+      name: "mediaType"
+      in: "query"
+      description: "Filter by media type."
+      schema:
+        type: "string"
+        enum:
+          - "images"
+          - "videos"
+          - "gifs"
+          - "media"
+          - "links"
+          - "none"
+    TweetFilterVerifiedOnly:
+      name: "verifiedOnly"
+      in: "query"
+      description: "Only return tweets from verified authors."
+      schema:
+        type: "boolean"
+    TweetSearchAdvancedQuery:
+      name: "advancedQuery"
+      in: "query"
+      description: "Raw advanced search query appended as-is."
+      schema:
+        type: "string"
+  schemas:
+    PaginatedTweets:
+      description: "Paginated list of tweets with cursor-based navigation."
+      type: "object"
+      required:
+        - "tweets"
+        - "has_next_page"
+        - "next_cursor"
+      properties:
+        tweets:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SearchTweet"
+        has_next_page:
+          type: "boolean"
+        next_cursor:
+          type: "string"
+    SearchTweet:
+      description: "Tweet returned from search results with inline author info."
+      type: "object"
+      required:
+        - "id"
+        - "text"
+      properties:
+        id:
+          type: "string"
+        text:
+          type: "string"
+        createdAt:
+          type: "string"
+        likeCount:
+          type: "integer"
+        retweetCount:
+          type: "integer"
+        replyCount:
+          type: "integer"
+    Error:
+      description: "Error response for invalid requests."
+      type: "object"
+      required:
+        - "error"
+      properties:
+        error:
+          oneOf:
+            - type: "string"
+            - type: "object"
+              required:
+                - "message"
+                - "type"
+                - "code"
+              properties:
+                message:
+                  type: "string"
+                type:
+                  type: "string"
+                code:
+                  type: "string"
+paths:
+  /api/v1/x/tweets/search:
+    get:
+      operationId: "searchTweets"
+      summary: "Search tweets"
+      description: "Search tweets by query, Tweet ID, X status URL, or account date window."
+      parameters:
+        - name: "q"
+          in: "query"
+          required: true
+          description: "Search query. Supports keywords, operators, Tweet IDs, and X status URLs."
+          schema:
+            type: "string"
+        - name: "queryType"
+          in: "query"
+          description: "Sort order. Use Latest for chronological results or Top for engagement-ranked results."
+          schema:
+            type: "string"
+            enum:
+              - "Latest"
+              - "Top"
+            default: "Latest"
+        - name: "limit"
+          in: "query"
+          description: "Maximum number of tweets to return."
+          schema:
+            type: "integer"
+            default: 20
+            maximum: 200
+        - $ref: "#/components/parameters/TweetFilterFromUser"
+        - $ref: "#/components/parameters/TweetFilterMediaType"
+        - $ref: "#/components/parameters/TweetFilterVerifiedOnly"
+        - $ref: "#/components/parameters/TweetSearchAdvancedQuery"
+      responses:
+        "200":
+          description: "Search results"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedTweets"
+        "400":
+          description: "Invalid search request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
