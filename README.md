@@ -172,6 +172,15 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Usage Examples
 
+### 0. Generate from the hosted Xquik OpenAPI 3.1 spec
+
+Xquik publishes a hosted OpenAPI 3.1 JSON spec with `x-api-key` and bearer authentication schemes. This is useful for checking hosted JSON specs and generated auth configuration:
+
+```bash
+curl -fsSL https://xquik.com/openapi.json -o /tmp/xquik-openapi.json
+python generator.py /tmp/xquik-openapi.json --output-dir ./output --api-url https://xquik.com --auth-type token
+```
+
 ### 1. Using the library without installing (direct from source)
 
 To generate an MCP server from the Elasticsearch 6.1 spec folder:
