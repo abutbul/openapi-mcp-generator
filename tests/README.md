@@ -75,7 +75,7 @@ The test suite validates the generator's ability to:
 
 3. **Run the automated test suite:**
    ```bash
-   pytest tests/test_generated_server.py -v
+   pytest tests/test_generated_server.py tests/test_generators.py -v
    ```
 
    The tests will automatically detect and validate the generated servers:

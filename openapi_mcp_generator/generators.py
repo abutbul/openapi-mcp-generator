@@ -7,7 +7,7 @@ from OpenAPI specifications.
 
 import yaml
 from typing import Dict, Any, List, Tuple
-from .parser import sanitize_description, sanitize_identifier, escape_string_literal, resolve_ref
+from .parser import escape_string_literal, resolve_ref, sanitize_identifier
 
 
 def generate_tool_definitions(spec: Dict[str, Any]) -> str:
@@ -135,16 +135,7 @@ def _get_parameter_definitions(spec: Dict[str, Any], operation: Dict[str, Any]) 
         if actual_param.get('required', False):
             required_params.append(f"{param_name}: {param_type}")
         else:
-            # Add default value for optional parameters
-            if param_type == 'bool':
-                param_type = f"{param_type} = False"
-            elif param_type == 'str':
-                param_type = f"{param_type} = ''"
-            elif param_type in ['int', 'float']:
-                param_type = f"{param_type} = 0"
-            else:
-                param_type = f"Optional[{param_type}] = None"
-            optional_params.append(f"{param_name}: {param_type}")
+            optional_params.append(f"{param_name}: Optional[{param_type}] = None")
     
     return required_params, optional_params
 
