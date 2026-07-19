@@ -14,10 +14,14 @@ def import_generated_server(path):
     return module
 
 generated_dir = os.path.join(os.path.dirname(__file__), "out")
-# Find all generated subdirs (should start with openapi-mcp-reference-test-api- or openapi-mcp-generated-api-)
+# Find all generated subdirs from the documented test fixtures
 generated_subdirs = []
 for d in os.listdir(generated_dir):
-    if d.startswith("openapi-mcp-reference-test-api-") or d.startswith("openapi-mcp-generated-api-"):
+    if (
+        d.startswith("openapi-mcp-reference-test-api-")
+        or d.startswith("openapi-mcp-generated-api-")
+        or d.startswith("openapi-mcp-xquik-api-")
+    ):
         generated_subdirs.append(d)
 
 if not generated_subdirs:
@@ -52,7 +56,7 @@ def test_get_api_info(server_info):
     subdir, mcp_server = server_info
     info = mcp_server.get_api_info()
     
-    # Check if this is the Reference Test API (from openapi.yaml) or Generated API (from JSON)
+    # Check which documented fixture generated this server
     if "Reference Test API" in info:
         # Testing openapi.yaml generated server
         expected = load_fixture("api_info.json")
@@ -64,8 +68,26 @@ def test_get_api_info(server_info):
         assert "Generated API from JSON Specifications" in info
         assert "Version: 1.0.0" in info
         assert "API generated from 4 JSON specification files" in info
+    elif "Xquik API" in info:
+        # Testing Xquik OpenAPI fixture generated server
+        assert "Xquik API" in info
+        assert "Version: 1.0" in info
+        assert "API fixture for X tweet search generation coverage." in info
     else:
         pytest.fail(f"Unknown API type in info: {info}")
+
+@pytest.mark.parametrize("server_info", generated_servers, ids=[s[0] for s in generated_servers])
+def test_xquik_search_tweets_tool(server_info):
+    subdir, mcp_server = server_info
+    if not subdir.startswith("openapi-mcp-xquik-api-"):
+        pytest.skip("Xquik fixture not available in this generated server")
+
+    assert hasattr(mcp_server, "searchTweets")
+
+    schema_str = mcp_server.get_PaginatedTweets_schema()
+    assert "tweets:" in schema_str
+    assert "has_next_page" in schema_str
+    assert "next_cursor" in schema_str
 
 @pytest.mark.parametrize("server_info", generated_servers, ids=[s[0] for s in generated_servers])
 def test_get_BadRequestDetails_schema(server_info):
@@ -113,7 +135,11 @@ def test_server_has_tools(server_info):
     tools = [attr for attr in dir(mcp_server) if callable(getattr(mcp_server, attr)) and not attr.startswith('_')]
     
     # Filter out known non-tool functions
-    non_tool_functions = ['get_api_info', 'get_BadRequestDetails_schema', 'get_ErrorModel_schema', 'get_DataReturned_schema', 'parse_args']
-    actual_tools = [tool for tool in tools if tool not in non_tool_functions]
+    non_tool_functions = ['get_api_info', 'parse_args']
+    actual_tools = [
+        tool for tool in tools
+        if tool not in non_tool_functions
+        and not (tool.startswith('get_') and tool.endswith('_schema'))
+    ]
     
     assert len(actual_tools) > 0, f"No tools found in generated server {subdir}. Available functions: {tools}"

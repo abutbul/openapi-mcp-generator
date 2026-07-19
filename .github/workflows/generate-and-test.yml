@@ -45,6 +45,13 @@ jobs:
             --api-url http://localhost:8000/api \
             --api-token "test-token"
 
+      - name: Run generator script (Xquik OpenAPI)
+        run: |
+          python generator.py \
+            tests/xquik-openapi.yaml \
+            --output-dir ./tests/out/ \
+            --api-token "test-token"
+
       - name: Run generator via CLI tool (OpenAPI YAML)
         run: |
           mkdir -p tests/out_cli/
@@ -53,6 +60,10 @@ jobs:
       - name: Run generator via CLI tool (JSON specifications)
         run: |
           mcp-generator tests/test_fixtures/ --output-dir ./tests/out_cli/ --api-url http://localhost:8000/api --api-token "test-token"
+
+      - name: Run generator via CLI tool (Xquik OpenAPI)
+        run: |
+          mcp-generator tests/xquik-openapi.yaml --output-dir ./tests/out_cli/ --api-token "test-token"
 
       - name: Run generator via Python module (OpenAPI YAML)
         run: |
@@ -63,14 +74,18 @@ jobs:
         run: |
           python -m openapi_mcp_generator.cli tests/test_fixtures/ --output-dir ./tests/out_module/ --api-url http://localhost:8000/api --api-token "test-token"
 
+      - name: Run generator via Python module (Xquik OpenAPI)
+        run: |
+          python -m openapi_mcp_generator.cli tests/xquik-openapi.yaml --output-dir ./tests/out_module/ --api-token "test-token"
+
       - name: Verify output directories exist
         run: |
           echo "Checking tests/out/ directory:"
-          ls ./tests/out/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-)"
+          ls ./tests/out/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-|openapi-mcp-xquik-api-)"
           echo "Checking tests/out_cli/ directory:"
-          ls ./tests/out_cli/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-)"
+          ls ./tests/out_cli/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-|openapi-mcp-xquik-api-)"
           echo "Checking tests/out_module/ directory:"
-          ls ./tests/out_module/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-)"
+          ls ./tests/out_module/ | grep -E "(openapi-mcp-reference-test-api-|openapi-mcp-generated-api-|openapi-mcp-xquik-api-)"
         shell: bash
 
       - name: Install pytest
@@ -79,4 +94,4 @@ jobs:
 
       - name: Run tests on generated server output
         run: |
-          pytest tests/test_generated_server.py
+          pytest tests/test_generated_server.py tests/test_generators.py
