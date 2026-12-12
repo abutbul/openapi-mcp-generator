@@ -1,5 +1,10 @@
 # OpenAPI to MCP Server Generator
 
+> [!WARNING]
+> **This project is no longer maintained and the repository is archived.**
+>
+> A known security issue is unpatched in every release (up to and including 0.1.1): values from the OpenAPI spec, such as `info.title`, are written into the generated `mcp_server.py` without escaping, so a crafted spec can run code when the generated server starts. See [issue #17](https://github.com/abutbul/openapi-mcp-generator/issues/17). Only generate servers from OpenAPI specs you fully trust.
+
 A Python tool that automatically converts OpenAPI specifications into fully functional Model Context Protocol (MCP) servers. Generates Docker-ready implementations with support for SSE/IO communication protocols, authentication, and comprehensive error handling.
 
 ## Key features:
